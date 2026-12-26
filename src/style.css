@@ -580,6 +580,13 @@ body,
   color: #faf9f5;
 }
 
+.pill-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 3px 3px;
+  background: var(--line);
+}
+
 /* Right Action Stack */
 .action-dock {
   position: fixed;

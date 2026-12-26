@@ -102,6 +102,9 @@ const watchLink = document.getElementById('watch-link');
 const specPower = document.getElementById('spec-power');
 const specDims = document.getElementById('spec-dims');
 const f91wVariantWrap = document.getElementById('f91w-variant-wrap');
+const universalVariantWrap = document.getElementById('universal-variant-wrap');
+const universalVariantLabel = document.getElementById('universal-variant-label');
+const uniStrapSep = document.getElementById('uni-strap-sep');
 
 const btnExplode = document.getElementById('btn-explode');
 const btnLight = document.getElementById('btn-light');
@@ -115,6 +118,8 @@ const statusMode = document.getElementById('status-mode');
 const camPills = document.querySelectorAll('[data-cam]');
 const variantPills = document.querySelectorAll('[data-variant]');
 const strapPills = document.querySelectorAll('[data-strap]');
+const uniCasePills = document.querySelectorAll('[data-uni-case]');
+const uniStrapPills = document.querySelectorAll('[data-uni-strap]');
 
 // --- RENDERER ---
 const renderer = new THREE.WebGLRenderer({
@@ -318,7 +323,22 @@ async function loadSpecOntoStage(spec) {
   activeWatch.setExplodeProgress(state.explode);
   rebuildCallouts(activeWatch.calloutAnchors);
   pusherMeshes = Object.values(activeWatch.pushers || {});
-  f91wVariantWrap.classList.toggle('hidden', !activeWatch.isHeroF91W);
+  const isF91Hero = Boolean(activeWatch.isHeroF91W);
+  const hasUniSwitcher = Boolean(!isF91Hero && activeWatch.setCaseFinish);
+  f91wVariantWrap.classList.toggle('hidden', !isF91Hero);
+  universalVariantWrap.classList.toggle('hidden', !hasUniSwitcher);
+  if (hasUniSwitcher) {
+    const showStrap = Boolean(activeWatch.hasStrap);
+    universalVariantLabel.textContent = showStrap
+      ? `${spec.series || 'WATCH'} FINISH & STRAP`
+      : `${spec.series || 'WATCH'} FINISH`;
+    uniStrapSep.classList.toggle('hidden', !showStrap);
+    uniCasePills.forEach((p) => p.classList.toggle('active', p.dataset.uniCase === 'original'));
+    uniStrapPills.forEach((p) => {
+      p.classList.toggle('hidden', !showStrap);
+      p.classList.toggle('active', p.dataset.uniStrap === 'original');
+    });
+  }
 }
 
 async function selectWatch(index, playSound = true) {
@@ -972,6 +992,31 @@ strapPills.forEach((pill) => {
     const s = pill.dataset.strap;
     strapPills.forEach((p) => p.classList.toggle('active', p.dataset.strap === s));
     activeWatch.setStrapType(s);
+    playCasioBeep(state.soundOn, 35, 4200);
+  });
+});
+
+uniCasePills.forEach((pill) => {
+  pill.addEventListener('click', () => {
+    if (!activeWatch?.setCaseFinish) return;
+    const c = pill.dataset.uniCase;
+    uniCasePills.forEach((p) => p.classList.toggle('active', p.dataset.uniCase === c));
+    activeWatch.setCaseFinish(c);
+    // Keep metal bracelet tint matched when switching to/from Gold while Rantai is selected
+    const activeStrap = [...uniStrapPills].find((p) => p.classList.contains('active'))?.dataset.uniStrap;
+    if (activeStrap === 'steel' || activeStrap === 'leather') {
+      activeWatch.setStrapFinish?.(activeStrap);
+    }
+    playCasioBeep(state.soundOn, 35, c === 'frost' ? 4400 : c === 'gold' ? 3950 : 3800);
+  });
+});
+
+uniStrapPills.forEach((pill) => {
+  pill.addEventListener('click', () => {
+    if (!activeWatch?.setStrapFinish) return;
+    const s = pill.dataset.uniStrap;
+    uniStrapPills.forEach((p) => p.classList.toggle('active', p.dataset.uniStrap === s));
+    activeWatch.setStrapFinish(s);
     playCasioBeep(state.soundOn, 35, 4200);
   });
 });

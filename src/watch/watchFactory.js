@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildCasioF91W } from './buildCasioF91W.js';
-import { createBatteryTexture } from './textures.js';
+import { createBatteryTexture, createFrostedMicroTexture } from './textures.js';
 import {
   createDynamicLcdController,
   createDigitalFaceplateTexture,
@@ -195,6 +195,24 @@ export async function loadWatchBySpec(spec) {
     }
   }
 
+  // Track original materials & dynamic customizer materials for universal Case/Strap finish switcher
+  const origMats = new Map();
+  const dynamicMats = new Set();
+  const caseMeshes = [];
+  const strapMeshes = [];
+  const claspMeshes = [];
+  const CASE_NAMES = new Set([
+    'Case', 'Bezel', 'BezelLower', 'Lugs', 'CrownGuards',
+    'Ring_Shank', 'Ring_ShoulderRibs', 'ScrewRings', 'ScrewSlots',
+  ]);
+  const STRAP_NAMES = new Set([
+    'Strap_Body', 'Strap_Keeper', 'Strap_Details',
+    'Strap_Links_Brushed', 'Strap_Links_Polished', 'Strap_Links_Groove',
+  ]);
+  const CLASP_NAMES = new Set([
+    'Clasp_Cover', 'Clasp_Blade', 'Clasp_Flanges', 'Clasp_Buckle', 'Strap_Buckle',
+  ]);
+
   // Locate named Blender parts inside the exported GLB
   const parts = {};
   const pushers = {};
@@ -251,6 +269,20 @@ export async function loadWatchBySpec(spec) {
         } else if (isStrapPart && spec.strapColor) {
           obj.material = obj.material.clone();
           obj.material.color = new THREE.Color(spec.strapColor);
+        }
+      }
+
+      // Register meshes for universal live Case Finish & Strap Material preview
+      if (!isGlass) {
+        if (CASE_NAMES.has(obj.name)) {
+          caseMeshes.push(obj);
+          origMats.set(obj.uuid, obj.material);
+        } else if (STRAP_NAMES.has(obj.name)) {
+          strapMeshes.push(obj);
+          origMats.set(obj.uuid, obj.material);
+        } else if (CLASP_NAMES.has(obj.name)) {
+          claspMeshes.push(obj);
+          origMats.set(obj.uuid, obj.material);
         }
       }
     }
@@ -541,14 +573,224 @@ export async function loadWatchBySpec(spec) {
     parts.Caseback && { num: '06', label: 'ENGRAVED STEEL CASEBACK', obj: parts.Caseback, local: new THREE.Vector3(-1.55, -0.95, 0.0) },
   ].filter(Boolean);
 
+  let activeCaseFinish = 'original';
+  let activeStrapFinish = 'original';
+
+  function trackMat(m) {
+    dynamicMats.add(m);
+    return m;
+  }
+
+  function setCaseFinish(mode = 'original') {
+    activeCaseFinish = mode;
+    if (mode === 'original') {
+      for (const m of caseMeshes) {
+        if (origMats.has(m.uuid)) m.material = origMats.get(m.uuid);
+      }
+      return;
+    }
+
+    let matPrimary;
+    let matAccent;
+    if (mode === 'steel') {
+      matPrimary = trackMat(new THREE.MeshStandardMaterial({
+        color: '#d8dce3',
+        metalness: 0.94,
+        roughness: 0.16,
+        envMapIntensity: 1.35,
+      }));
+      matAccent = trackMat(new THREE.MeshStandardMaterial({
+        color: '#c2c8d1',
+        metalness: 0.92,
+        roughness: 0.26,
+        envMapIntensity: 1.2,
+      }));
+    } else if (mode === 'gold') {
+      matPrimary = trackMat(new THREE.MeshStandardMaterial({
+        color: '#d8b44c',
+        metalness: 0.93,
+        roughness: 0.19,
+        envMapIntensity: 1.35,
+      }));
+      matAccent = trackMat(new THREE.MeshStandardMaterial({
+        color: '#c29b36',
+        metalness: 0.90,
+        roughness: 0.28,
+        envMapIntensity: 1.2,
+      }));
+    } else if (mode === 'stealth') {
+      matPrimary = trackMat(new THREE.MeshStandardMaterial({
+        color: '#1b1e24',
+        metalness: 0.36,
+        roughness: 0.50,
+        envMapIntensity: 0.9,
+      }));
+      matAccent = trackMat(new THREE.MeshStandardMaterial({
+        color: '#292d36',
+        metalness: 0.45,
+        roughness: 0.42,
+        envMapIntensity: 0.95,
+      }));
+    } else if (mode === 'frost') {
+      const frostBump = createFrostedMicroTexture();
+      matPrimary = trackMat(new THREE.MeshPhysicalMaterial({
+        color: '#eaedf3',
+        roughness: 0.30,
+        metalness: 0.02,
+        transmission: 0.60,
+        ior: 1.49,
+        thickness: 0.85,
+        bumpMap: frostBump,
+        bumpScale: 0.008,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.28,
+        transparent: true,
+        opacity: 0.96,
+      }));
+      matAccent = matPrimary;
+    }
+
+    for (const m of caseMeshes) {
+      const isSecondary = m.name === 'ScrewRings' || m.name === 'ScrewSlots' || m.name === 'BezelLower';
+      m.material = isSecondary ? matAccent : matPrimary;
+    }
+  }
+
+  function setStrapFinish(mode = 'original') {
+    activeStrapFinish = mode;
+    if (mode === 'original') {
+      for (const m of strapMeshes) {
+        if (origMats.has(m.uuid)) m.material = origMats.get(m.uuid);
+      }
+      for (const m of claspMeshes) {
+        if (origMats.has(m.uuid)) m.material = origMats.get(m.uuid);
+      }
+      return;
+    }
+
+    let matMain;
+    let matPolished;
+    let matGroove;
+    let matClasp;
+
+    if (mode === 'steel') {
+      const isGoldCase = activeCaseFinish === 'gold';
+      matMain = trackMat(new THREE.MeshStandardMaterial({
+        color: isGoldCase ? '#d2ae4a' : '#cfd4dc',
+        metalness: 0.93,
+        roughness: 0.24,
+        envMapIntensity: 1.3,
+      }));
+      matPolished = trackMat(new THREE.MeshStandardMaterial({
+        color: isGoldCase ? '#e5c668' : '#e4e8ee',
+        metalness: 0.96,
+        roughness: 0.11,
+        envMapIntensity: 1.45,
+      }));
+      matGroove = trackMat(new THREE.MeshStandardMaterial({
+        color: isGoldCase ? '#7d6628' : '#6f7580',
+        metalness: 0.72,
+        roughness: 0.48,
+      }));
+      matClasp = matMain;
+    } else if (mode === 'leather') {
+      const { mapTex, bumpTex } = createStrapPbrTextures('croco_leather', '#4e2f1e');
+      matMain = trackMat(new THREE.MeshStandardMaterial({
+        map: mapTex,
+        bumpMap: bumpTex,
+        bumpScale: 0.044,
+        roughness: 0.34,
+        metalness: 0.06,
+      }));
+      matPolished = matMain;
+      matGroove = trackMat(new THREE.MeshStandardMaterial({
+        color: '#2c190f',
+        roughness: 0.65,
+        metalness: 0.02,
+      }));
+      matClasp = trackMat(new THREE.MeshStandardMaterial({
+        color: activeCaseFinish === 'gold' ? '#d8b44c' : '#d4d8df',
+        metalness: 0.92,
+        roughness: 0.18,
+      }));
+    } else if (mode === 'jelly') {
+      const frostBump = createFrostedMicroTexture();
+      matMain = trackMat(new THREE.MeshPhysicalMaterial({
+        color: '#e6eaf1',
+        roughness: 0.34,
+        metalness: 0.02,
+        transmission: 0.66,
+        ior: 1.46,
+        thickness: 0.55,
+        bumpMap: frostBump,
+        bumpScale: 0.01,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.30,
+        transparent: true,
+        opacity: 0.95,
+      }));
+      matPolished = matMain;
+      matGroove = trackMat(new THREE.MeshPhysicalMaterial({
+        color: '#cfd6e0',
+        roughness: 0.42,
+        transmission: 0.45,
+        transparent: true,
+        opacity: 0.92,
+      }));
+      matClasp = trackMat(new THREE.MeshStandardMaterial({
+        color: '#d4d8df',
+        metalness: 0.92,
+        roughness: 0.20,
+      }));
+    } else if (mode === 'resin') {
+      const { mapTex, bumpTex } = createStrapPbrTextures('resin', '#1b1d22');
+      matMain = trackMat(new THREE.MeshStandardMaterial({
+        map: mapTex,
+        bumpMap: bumpTex,
+        bumpScale: 0.020,
+        roughness: 0.84,
+        metalness: 0.02,
+      }));
+      matPolished = matMain;
+      matGroove = trackMat(new THREE.MeshStandardMaterial({
+        color: '#111317',
+        roughness: 0.90,
+        metalness: 0.02,
+      }));
+      matClasp = trackMat(new THREE.MeshStandardMaterial({
+        color: '#262930',
+        metalness: 0.50,
+        roughness: 0.42,
+      }));
+    }
+
+    for (const m of strapMeshes) {
+      if (m.name === 'Strap_Links_Polished') m.material = matPolished;
+      else if (m.name === 'Strap_Links_Groove') m.material = matGroove;
+      else m.material = matMain;
+    }
+    for (const m of claspMeshes) {
+      m.material = matClasp;
+    }
+  }
+
   return {
     root,
     pushers,
     calloutAnchors,
+    hasStrap: strapMeshes.length > 0,
+    setCaseFinish,
+    setStrapFinish,
     setExplodeProgress,
     setLedGlow,
     updateTime,
     dispose() {
+      for (const m of dynamicMats) {
+        if (m.map) m.map.dispose();
+        if (m.bumpMap) m.bumpMap.dispose();
+        m.dispose();
+      }
+      dynamicMats.clear();
       disposeGroup(root);
     },
   };
