@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HOROLOGY ATLAS — Top 40 Casio 3D Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="webgl"></canvas>
+
+      <!-- 3D Projected Callout Layer (visible in Exploded View) -->
+      <div id="callouts" class="callouts" aria-hidden="true"></div>
+
+      <!-- Top Bar (Editorial Header) -->
+      <header class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span><span></span>
+          </div>
+          <div>
+            <div class="brand-title">HOROLOGY ATLAS</div>
+            <div id="top-module" class="brand-sub">MODULE 593 · QUARTZ DIGITAL</div>
+          </div>
+        </div>
+
+        <div class="top-controls">
+          <div class="nav-stepper">
+            <button id="btn-prev" class="mini-btn" title="Jam Sebelumnya (←)">←</button>
+            <span id="rank-counter" class="mono-counter">01 / 40</span>
+            <button id="btn-next" class="mini-btn" title="Jam Berikutnya (→)">→</button>
+          </div>
+          <button id="btn-admin-auth" class="crud-auth-btn hidden" title="Login / Logout Admin Supabase">
+            <span id="btn-admin-auth-label">Admin Login</span>
+          </button>
+          <button id="btn-add-watch" class="crud-add-btn" title="Tambah Jam Baru (Create)">
+            <span>+ Tambah Jam</span>
+          </button>
+          <button id="btn-edit-watch" class="crud-edit-btn" title="Edit Jam Aktif (Update / Delete)">
+            <span>✎ Edit</span>
+          </button>
+          <button id="btn-drawer" class="drawer-toggle-btn active">
+            <span class="meta-dot"></span>
+            <span id="btn-drawer-label">Koleksi 40 Jam</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Left Slide-Over 40-Watch Collection Drawer -->
+      <aside id="catalog-drawer" class="catalog-drawer open" aria-label="Koleksi 40 Jam Casio">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-eyebrow">KATALOG 3D STUDIO · SQLITE CRUD</div>
+            <div class="drawer-count"><span id="filtered-count">40</span> dari <span id="total-count">40</span> model 3D</div>
+          </div>
+          <div class="drawer-header-actions">
+            <button id="btn-reset-db" class="mini-text-btn" title="Reset ke 40 katalog asli">Reset</button>
+            <button id="btn-drawer-close" class="mini-btn" title="Tutup panel">✕</button>
+          </div>
+        </div>
+
+        <div class="drawer-search-wrap">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Cari kode / seri (cth: F-91, Tiffany, Ring, AQ)..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-pills" id="filter-pills">
+          <button class="fpill active" data-filter="ALL">Semua</button>
+          <button class="fpill" data-filter="Digital">Digital</button>
+          <button class="fpill" data-filter="Analog">Analog</button>
+          <button class="fpill" data-filter="Ana-Digi">Ana-Digi</button>
+          <button class="fpill" data-filter="Special">Spesial</button>
+          <button class="fpill" data-filter="STOCK">Tersedia</button>
+        </div>
+
+        <div id="catalog-list" class="catalog-list"></div>
+      </aside>
+
+      <!-- Left Editorial Active Watch Block (shifts nicely when drawer opens) -->
+      <section id="hero-copy" class="hero-copy with-drawer">
+        <div id="watch-eyebrow" class="eyebrow">#01 · ANA-DIGI · FJBL OFFICIAL</div>
+        <h1 id="watch-title">AQ-800</h1>
+        <div id="watch-sku" class="sku-line">AQ-800EST-1ADR</div>
+        <p id="watch-subtitle" class="subtitle"></p>
+
+        <div class="price-card">
+          <img id="watch-thumb" class="ref-thumb" alt="Foto resmi Casio" />
+          <div class="price-meta">
+            <div class="price-row">
+              <span id="watch-price" class="price-val">Rp0</span>
+              <span id="watch-stock" class="stock-pill">Tersedia</span>
+            </div>
+            <div class="price-actions">
+              <a id="watch-link" class="shop-link" href="#" target="_blank" rel="noopener">
+                Lihat di FJBL ↗
+              </a>
+              <button id="btn-hero-edit" class="inline-crud-btn" type="button">Edit</button>
+              <button id="btn-hero-delete" class="inline-crud-btn danger" type="button">Hapus</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top-Right Perspective Switcher -->
+      <nav class="perspective-dock" aria-label="Camera Perspectives">
+        <div id="f91w-variant-wrap" class="f91w-variant-wrap hidden">
+          <div class="dock-label">F-91W EDITION &amp; STRAP</div>
+          <div class="pill-group" style="margin-bottom: 6px;">
+            <button class="pill active" data-variant="frost">F-91WS-8 Frost</button>
+            <button class="pill" data-variant="chrome">F-91W Steel</button>
+            <button class="pill" data-variant="resin">F-91WM Resin</button>
+            <button class="pill" data-strap="steel" title="Pasang Rantai Stainless Steel">Rantai</button>
+            <button class="pill active" data-strap="jelly" title="Pasang Strap Resin Transparan">Jelly</button>
+            <button class="pill" data-strap="resin" title="Pasang Strap Resin Hitam">Resin</button>
+          </div>
+        </div>
+        <div class="dock-label">CAMERA ANGLE</div>
+        <div class="pill-group">
+          <button class="pill active" data-cam="hero">Hero</button>
+          <button class="pill" data-cam="face">Face</button>
+          <button class="pill" data-cam="profile">Profile</button>
+          <button class="pill" data-cam="module">Teardown</button>
+          <button class="pill" data-cam="back">Caseback</button>
+        </div>
+      </nav>
+
+      <!-- Right Action Stack -->
+      <aside class="action-dock">
+        <button id="btn-explode" class="action-btn primary">
+          <span class="action-text">Explode</span>
+          <span class="action-icon" aria-hidden="true">⤢</span>
+        </button>
+        <button id="btn-light" class="action-btn">
+          <span class="action-text">Light / Lume</span>
+          <span class="action-icon led-dot" aria-hidden="true">●</span>
+        </button>
+        <button id="btn-mode" class="action-btn">
+          <span class="action-text">Mode</span>
+          <span class="action-icon" aria-hidden="true">◎</span>
+        </button>
+        <button id="btn-start" class="action-btn">
+          <span class="action-text">24H / Start</span>
+          <span class="action-icon" aria-hidden="true">▶</span>
+        </button>
+        <button id="btn-sound" class="action-btn" title="Toggle Casio Piezo Beep">
+          <span class="action-text">Beep: On</span>
+          <span class="action-icon" aria-hidden="true">♪</span>
+        </button>
+      </aside>
+
+      <!-- Bottom Telemetry & Teardown Scrubber Bar -->
+      <footer id="bottom-bar" class="bottom-bar with-drawer">
+        <div class="bar-section play-sec">
+          <button id="btn-orbit" class="circle-btn" title="Toggle gentle turntable">
+            ❚❚
+          </button>
+          <div class="stat-col">
+            <span class="stat-label">WATCH STATUS</span>
+            <span id="status-mode" class="stat-val">Timekeeping · 24H</span>
+          </div>
+        </div>
+
+        <div class="bar-divider"></div>
+
+        <div class="bar-section slider-sec">
+          <div class="slider-head">
+            <span class="stat-label">EXPLODE TEARDOWN</span>
+            <span id="explode-pct" class="mono-readout">0%</span>
+          </div>
+          <input
+            id="explode-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="0"
+            step="0.5"
+          />
+        </div>
+
+        <div class="bar-divider"></div>
+
+        <div class="bar-section specs-sec">
+          <div class="stat-col">
+            <span class="stat-label">POWER &amp; WR</span>
+            <span id="spec-power" class="mono-readout">7 Years · WR</span>
+          </div>
+          <div class="stat-col">
+            <span class="stat-label">DIMENSIONS</span>
+            <span id="spec-dims" class="mono-readout">38.2 × 35.2 × 8.5 mm</span>
+          </div>
+        </div>
+      </footer>
+
+      <div class="hint-strip">
+        DRAG TO ORBIT · SCROLL TO ZOOM · ← / → GANTI JAM · KLIK TOMBOL 3D DI CASING
+      </div>
+
+      <!-- Right Slide-Over Admin CRUD Studio Drawer -->
+      <aside id="crud-drawer" class="crud-drawer" aria-label="Admin CRUD Jam 3D">
+        <div class="crud-head">
+          <div>
+            <div id="crud-mode-eyebrow" class="drawer-eyebrow">ADMIN CRUD · SQLITE</div>
+            <div id="crud-heading" class="crud-title">Tambah Jam Baru</div>
+          </div>
+          <button id="btn-crud-close" class="mini-btn" type="button" title="Tutup">✕</button>
+        </div>
+
+        <form id="crud-form" class="crud-form">
+          <div class="crud-grid">
+            <label class="crud-field span-2">
+              <span>Nama Jam *</span>
+              <input id="f-name" name="name" type="text" required placeholder="cth: A158WA Midnight Custom" />
+            </label>
+            <label class="crud-field">
+              <span>SKU *</span>
+              <input id="f-sku" name="sku" type="text" required placeholder="cth: A158WA-9CUSTOM" />
+            </label>
+            <label class="crud-field">
+              <span>Seri</span>
+              <input id="f-series" name="series" type="text" placeholder="cth: A158" />
+            </label>
+            <label class="crud-field">
+              <span>Kategori</span>
+              <select id="f-category" name="category">
+                <option value="Digital">Digital</option>
+                <option value="Analog">Analog</option>
+                <option value="Ana-Digi">Ana-Digi</option>
+                <option value="Special">Special</option>
+              </select>
+            </label>
+            <label class="crud-field">
+              <span>Harga (Rp)</span>
+              <input id="f-price" name="price" type="number" min="0" step="1000" value="650000" />
+            </label>
+            <label class="crud-field">
+              <span>Rank / Urutan</span>
+              <input id="f-rank" name="rank" type="number" min="1" step="1" />
+            </label>
+            <label class="crud-field crud-check-wrap">
+              <span>Stok</span>
+              <div class="toggle-line">
+                <input id="f-available" name="available" type="checkbox" checked />
+                <span id="f-available-lbl">Tersedia</span>
+              </div>
+            </label>
+            <label class="crud-field span-2">
+              <span>Deskripsi Singkat</span>
+              <textarea id="f-subtitle" name="subtitle" rows="2" placeholder="Deskripsi singkat jam tangan..."></textarea>
+            </label>
+          </div>
+
+          <div class="crud-divider">MODEL 3D &amp; UPLOAD ASSET</div>
+
+          <div class="crud-grid">
+            <label class="crud-field span-2">
+              <span>Base Model 3D (Clone dari 40 Model Blender)</span>
+              <select id="f-base-model" name="baseModelId"></select>
+            </label>
+
+            <div class="crud-field span-2">
+              <span>Atau Upload File 3D Custom (.glb)</span>
+              <div class="upload-row">
+                <input id="f-glb-url" name="glbUrl" type="text" placeholder="Kosongkan untuk pakai Base Model" />
+                <label class="upload-btn">
+                  Upload .glb
+                  <input id="f-glb-file" type="file" accept=".glb" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div class="crud-field span-2">
+              <span>Foto Thumbnail (URL atau Upload)</span>
+              <div class="upload-row">
+                <input id="f-image" name="image" type="text" placeholder="https://... atau upload" />
+                <label class="upload-btn">
+                  Upload Foto
+                  <input id="f-image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="crud-divider">LIVE 3D COLOR CUSTOMIZER</div>
+
+          <label class="toggle-line" style="margin-bottom: 8px;">
+            <input id="f-custom-colors" name="customColors" type="checkbox" />
+            <span>Aktifkan Custom Warna 3D Live (override warna casing/dial/strap)</span>
+          </label>
+
+          <div class="color-row">
+            <label class="color-chip">
+              <input id="f-case-color" name="caseColor" type="color" value="#d0d0d0" />
+              <span>Case</span>
+            </label>
+            <label class="color-chip">
+              <input id="f-dial-color" name="dialColor" type="color" value="#12151a" />
+              <span>Dial</span>
+            </label>
+            <label class="color-chip">
+              <input id="f-strap-color" name="strapColor" type="color" value="#c4c4c4" />
+              <span>Strap</span>
+            </label>
+            <label class="color-chip">
+              <input id="f-accent-color" name="accentColor" type="color" value="#38bdf8" />
+              <span>Aksen</span>
+            </label>
+            <label class="crud-field" style="flex: 1;">
+              <span>LCD</span>
+              <select id="f-lcd-mode" name="lcdMode">
+                <option value="positive">Positive</option>
+                <option value="negative">Negative</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="crud-divider">SPESIFIKASI TEKNIS</div>
+
+          <div class="crud-grid">
+            <label class="crud-field">
+              <span>Dimensi</span>
+              <input id="f-dims" name="dims" type="text" placeholder="38.6 × 36.3 × 9.6 mm" />
+            </label>
+            <label class="crud-field">
+              <span>Water Resist</span>
+              <input id="f-wr" name="wr" type="text" placeholder="Water Resistant / 100m" />
+            </label>
+            <label class="crud-field">
+              <span>Baterai</span>
+              <input id="f-battery" name="battery" type="text" placeholder="7 Years · CR2016" />
+            </label>
+            <label class="crud-field">
+              <span>Modul</span>
+              <input id="f-module" name="module" type="text" placeholder="MODULE 593" />
+            </label>
+            <label class="crud-field span-2">
+              <span>Link Toko / URL</span>
+              <input id="f-url" name="url" type="url" placeholder="https://shopcasio.fjbl.co.id/..." />
+            </label>
+          </div>
+
+          <div class="crud-footer">
+            <button id="btn-crud-preview" type="button" class="crud-sec-btn">Preview 3D</button>
+            <button id="btn-crud-duplicate" type="button" class="crud-sec-btn hidden">Duplikat</button>
+            <button id="btn-crud-delete" type="button" class="crud-danger-btn hidden">Hapus</button>
+            <button id="btn-crud-save" type="submit" class="crud-primary-btn">Simpan</button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Admin Login Modal (Supabase Auth Mode) -->
+      <div id="auth-modal" class="auth-modal" aria-hidden="true">
+        <div class="auth-card">
+          <div class="crud-head" style="padding: 0 0 12px; margin-bottom: 12px;">
+            <div>
+              <div class="drawer-eyebrow">SUPABASE AUTH · ADMIN ONLY</div>
+              <div class="crud-title">Admin Login</div>
+            </div>
+            <button id="btn-auth-close" class="mini-btn" type="button" title="Tutup">✕</button>
+          </div>
+          <form id="auth-form" class="auth-form">
+            <label class="crud-field">
+              <span>Email Admin</span>
+              <input id="auth-email" type="email" required placeholder="admin@email.com" autocomplete="email" />
+            </label>
+            <label class="crud-field">
+              <span>Password</span>
+              <input id="auth-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+            </label>
+            <button id="btn-auth-submit" type="submit" class="crud-primary-btn" style="margin-top: 6px;">
+              Masuk sebagai Admin
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

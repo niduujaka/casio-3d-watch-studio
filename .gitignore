@@ -1,0 +1,25 @@
+# Dependencies & Build
+node_modules/
+dist/
+.vercel/
+
+# Environment & Local Database / Uploads
+.env
+.env.local
+.env.*.local
+data/
+public/uploads/
+
+# Heavy Local Studio Source Assets (Blender .blend, video renders, launch-film)
+blender/
+renders/
+launch-film/
+*.blend
+*.blend1
+*.mp4
+debug.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
