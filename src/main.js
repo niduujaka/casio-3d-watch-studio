@@ -34,6 +34,7 @@ const searchInput = document.getElementById('search-input');
 const filterPills = document.querySelectorAll('.fpill');
 const filteredCountEl = document.getElementById('filtered-count');
 const totalCountEl = document.getElementById('total-count');
+const drawerModeEyebrow = document.getElementById('drawer-mode-eyebrow');
 const btnDrawerLabel = document.getElementById('btn-drawer-label');
 const btnResetDb = document.getElementById('btn-reset-db');
 
@@ -355,6 +356,10 @@ async function selectWatch(index, playSound = true) {
 
   if (playSound) playCasioBeep(state.soundOn, 32, 4150);
   updateStatusText();
+
+  if (crudDrawer.classList.contains('open') && crudEditingId && crudEditingId !== spec.id) {
+    openCrudDrawer('edit');
+  }
 
   try {
     await loadSpecOntoStage(spec);
@@ -909,7 +914,8 @@ authForm.addEventListener('submit', async (e) => {
 });
 
 btnResetDb.addEventListener('click', async () => {
-  if (!confirm('Reset database SQLite kembali ke 40 katalog resmi Casio? Semua data custom akan dihapus.')) return;
+  const dbLabel = backendMode === 'supabase' ? 'Supabase' : 'SQLite';
+  if (!confirm(`Reset database ${dbLabel} kembali ke 40 katalog resmi Casio? Semua data custom akan dihapus.`)) return;
   try {
     const res = await resetWatches();
     catalog = res.watches;
@@ -991,6 +997,14 @@ setDrawerOpen(state.drawerOpen);
   catalog = res.watches;
   apiOnline = res.online;
   backendMode = res.mode || 'static';
+  if (drawerModeEyebrow) {
+    drawerModeEyebrow.textContent =
+      backendMode === 'supabase'
+        ? 'KATALOG 3D STUDIO · SUPABASE CLOUD'
+        : backendMode === 'sqlite'
+        ? 'KATALOG 3D STUDIO · SQLITE CRUD'
+        : 'KATALOG 3D STUDIO';
+  }
   renderCatalogList();
   const startIdx = Math.min(2, Math.max(0, catalog.length - 1));
   await selectWatch(startIdx, false);
