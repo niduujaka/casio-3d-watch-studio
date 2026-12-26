@@ -820,8 +820,8 @@ export function buildCasioF91W() {
     setStrapType(isResinEdition ? 'resin' : isFrost ? 'jelly' : 'steel');
   }
 
-  // Default to the official F-91WS-8 Frost Silver!
-  setVariant('frost');
+  // Default to the official #03 F-91WM-7ADF (Metallic Silver Case + Black Resin Strap)!
+  setVariant('resin');
 
   // --- EXPLODE EVALUATOR ---
   function setExplodeProgress(progress) {

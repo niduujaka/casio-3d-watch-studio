@@ -62,24 +62,71 @@ function drawDigit(ctx, ch, x, y, w, h, thick, onCol, ghostCol) {
 }
 
 function drawWorldMap(ctx, x, y, w, h, col, activeCol) {
-  // Stylized pixelated world continents matching Casio World Time LCD
-  const blocks = [
-    // North & South America
-    [0.06, 0.18, 0.18, 0.26], [0.14, 0.44, 0.08, 0.12], [0.18, 0.56, 0.12, 0.32],
-    // Europe & Africa
-    [0.42, 0.16, 0.14, 0.22], [0.43, 0.40, 0.16, 0.38],
-    // Asia (highlighted for WIB/JKT!)
-    [0.58, 0.16, 0.28, 0.34], [0.72, 0.50, 0.14, 0.12],
-    // Australia
-    [0.77, 0.66, 0.14, 0.18],
-  ];
-  blocks.forEach(([bx, by, bw, bh], idx) => {
-    ctx.fillStyle = idx === 6 ? activeCol : col;
-    ctx.fillRect(x + bx * w, y + by * h, bw * w, bh * h);
-  });
+  // Detailed dotted-grid pixelated world map matching authentic Casio World Time LCD
+  const mapGray = col === '#dbe6ef' ? 'rgba(219,230,239,0.42)' : 'rgba(24,29,24,0.46)';
+  const gridCol = col === '#dbe6ef' ? 'rgba(219,230,239,0.22)' : 'rgba(24,29,24,0.28)';
+  drawLf30wWorldMap(ctx, x + 2, y + 2, w - 4, h - 4, mapGray, activeCol || col, gridCol);
   ctx.strokeStyle = col;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, h);
+}
+
+function drawLf30wWorldMap(ctx, x, y, w, h, mapGrayCol, activeCol, gridCol) {
+  // Authentic Casio LF-30W-1ADF dotted coordinate grid (4 vertical x 3 horizontal)
+  ctx.save();
+  ctx.strokeStyle = gridCol;
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([3, 3]);
+  for (let i = 1; i <= 4; i++) {
+    const gx = x + (w * i) / 5;
+    ctx.beginPath();
+    ctx.moveTo(gx, y);
+    ctx.lineTo(gx, y + h);
+    ctx.stroke();
+  }
+  for (let j = 1; j <= 3; j++) {
+    const gy = y + (h * j) / 4;
+    ctx.beginPath();
+    ctx.moveTo(x, gy);
+    ctx.lineTo(x + w, gy);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Detailed 32x16 pixelated world continent bitmap matching real Casio LF-30W LCD
+  // '.' = ocean, '1' = gray landmass, '2' = active WIB/SE-Asia/East-Asia highlight zone
+  const bitmap = [
+    '................................',
+    '........1111.....11.............',
+    '..111111111....11111111111111...',
+    '...11111111...1111111111111111..',
+    '....111111....111111111122211...',
+    '.....1111....111111111112221....',
+    '......11.....11111111111222.2...',
+    '.......11.....111111..11.22.....',
+    '........1111...11111......22....',
+    '........11111...1111.......2.2..',
+    '.........1111...111.......111...',
+    '.........111.....11......11111..',
+    '.........11..............11111..',
+    '.........1..................1.1.',
+    '................................',
+    '................................',
+  ];
+  const rows = bitmap.length;
+  const cols = bitmap[0].length;
+  const cw = w / cols;
+  const ch = h / rows;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const chVal = bitmap[r][c];
+      if (chVal === '.') continue;
+      ctx.fillStyle = chVal === '2' ? activeCol : mapGrayCol;
+      ctx.fillRect(x + c * cw, y + r * ch, cw + 0.4, ch + 0.4);
+    }
+  }
+  ctx.restore();
 }
 
 /**
@@ -87,8 +134,10 @@ function drawWorldMap(ctx, x, y, w, h, col, activeCol) {
  */
 export function createDynamicLcdController(spec, opts = {}) {
   const isStrip = opts.strip || false;
-  const W = isStrip ? 512 : 512;
-  const H = isStrip ? 144 : 320;
+  const layout = spec.lcdLayout || (isStrip ? 'strip' : 'classic');
+  const isSquareLcd = !isStrip && (layout === 'worldmap_compact' || layout === 'twingraph');
+  const W = 512;
+  const H = isStrip ? 144 : isSquareLcd ? 512 : 320;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -99,7 +148,6 @@ export function createDynamicLcdController(spec, opts = {}) {
   texture.anisotropy = 8;
 
   const isNeg = spec.lcdMode === 'negative';
-  const layout = spec.lcdLayout || (isStrip ? 'strip' : 'classic');
   const ledHex = spec.ledColor || '#4ade80';
 
   function update({
@@ -107,13 +155,18 @@ export function createDynamicLcdController(spec, opts = {}) {
     mode = 'TIME',
     is24h = true,
     alarmOn = true,
+    soundOn = true,
     chronoMs = 0,
     lightIntensity = 0,
   } = {}) {
     const days = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const days3 = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     const dayStr = days[now.getDay()];
+    const day3Str = days3[now.getDay()];
     const dateStr = String(now.getDate()).padStart(2, ' ');
     const monthStr = String(now.getMonth() + 1).padStart(2, '0');
+    const monthNoPad = String(now.getMonth() + 1);
+    const dateNoPad = String(now.getDate());
 
     let hh, mm, ss, tagLeft = is24h ? '24H' : (now.getHours() >= 12 ? 'PM' : 'AM');
     if (mode === 'TIME') {
@@ -193,7 +246,86 @@ export function createDynamicLcdController(spec, opts = {}) {
       return;
     }
 
-    if (layout === 'royale' || layout === 'twingraph') {
+    if (layout === 'twingraph') {
+      // Authentic Casio LF-20W-8A2DF Twin-Graph 4-Quadrant Vertical LCD (512 x 512)
+      const midX = 248;
+      const midY = 264;
+
+      // Crisp quadrant divider lines
+      ctx.strokeStyle = onCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(midX, 8);
+      ctx.lineTo(midX, midY);
+      ctx.moveTo(8, midY);
+      ctx.lineTo(W - 8, midY);
+      ctx.moveTo(midX, 118);
+      ctx.lineTo(W - 8, 118);
+      ctx.stroke();
+
+      // Top-left: Signature LF-20W LCD Analog Clock Dial
+      const cx = 128, cy = 136, r = 98;
+      ctx.strokeStyle = onCol;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        const maj = i % 3 === 0;
+        ctx.lineWidth = maj ? 4.5 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (r - (maj ? 16 : 10)), cy + Math.sin(a) * (r - (maj ? 16 : 10)));
+        ctx.lineTo(cx + Math.cos(a) * (r - 2), cy + Math.sin(a) * (r - 2));
+        ctx.stroke();
+      }
+      const hAng = (((now.getHours() % 12) + now.getMinutes() / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+      const mAng = (now.getMinutes() / 60) * Math.PI * 2 - Math.PI / 2;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(hAng) * (r * 0.52), cy + Math.sin(hAng) * (r * 0.52));
+      ctx.stroke();
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(mAng) * (r * 0.78), cy + Math.sin(mAng) * (r * 0.78));
+      ctx.stroke();
+
+      // Top-right upper: Twin-Graph bar indicators (ALM / SIG / MUTE + seconds ticks)
+      const secBars = Math.floor((now.getSeconds() / 60) * 10);
+      for (let b = 0; b < 10; b++) {
+        ctx.fillStyle = b <= secBars ? onCol : ghostCol;
+        ctx.fillRect(midX + 18 + b * 22, 26, 15, 34);
+      }
+      ctx.fillStyle = onCol;
+      ctx.font = '700 20px "Inter", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(alarmOn ? 'ALM' : '', midX + 18, 96);
+      ctx.fillText('SIG', midX + 94, 96);
+      ctx.fillText(!soundOn ? 'MUTE' : tagLeft, midX + 162, 96);
+
+      // Top-right lower: Day + Date (SUN / 12-27)
+      ctx.fillStyle = onCol;
+      ctx.font = '700 44px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(day3Str, (midX + W - 8) / 2, 176);
+      ctx.font = '700 46px "JetBrains Mono", monospace';
+      ctx.fillText(`${monthNoPad}-${dateNoPad}`, (midX + W - 8) / 2, 236);
+      ctx.textAlign = 'left';
+
+      // Bottom full-width main time readout
+      const ty = 312;
+      drawDigit(ctx, hh[0], 30, ty, 66, 146, 16, onCol, ghostCol);
+      drawDigit(ctx, hh[1], 110, ty, 66, 146, 16, onCol, ghostCol);
+      ctx.fillStyle = (mode !== 'TIME' || now.getMilliseconds() < 550) ? onCol : ghostCol;
+      ctx.fillRect(190, ty + 38, 13, 17);
+      ctx.fillRect(186, ty + 90, 13, 17);
+      drawDigit(ctx, mm[0], 216, ty, 66, 146, 16, onCol, ghostCol);
+      drawDigit(ctx, mm[1], 296, ty, 66, 146, 16, onCol, ghostCol);
+      drawDigit(ctx, ss[0], 384, ty + 38, 46, 108, 11, onCol, ghostCol);
+      drawDigit(ctx, ss[1], 440, ty + 38, 46, 108, 11, onCol, ghostCol);
+    } else if (layout === 'royale') {
       // Top-left circular analog LCD radar
       const cx = 104, cy = 84, r = 56;
       ctx.strokeStyle = onCol;
@@ -254,24 +386,74 @@ export function createDynamicLcdController(spec, opts = {}) {
       drawDigit(ctx, ss[0], 382, ty + 24, 46, 76, 10, onCol, ghostCol);
       drawDigit(ctx, ss[1], 440, ty + 24, 46, 76, 10, onCol, ghostCol);
     } else if (layout === 'worldmap_compact') {
+      // Authentic Casio LF-30W-1ADF Module 3572 LCD (512 x 512)
+      const splitX = 166;
+      const splitY = 204;
+
+      // Top-left 3 stacked indicator rows: MUTE / ALM / SIG
+      ctx.strokeStyle = onCol;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(splitX, 8);
+      ctx.lineTo(splitX, splitY);
+      ctx.moveTo(8, splitY);
+      ctx.lineTo(W - 8, splitY);
+      ctx.stroke();
+
+      const rowH = (splitY - 12) / 3;
+      const indicators = [
+        { label: 'MUTE', active: !soundOn },
+        { label: 'ALM', active: alarmOn },
+        { label: 'SIG', active: true },
+      ];
+      indicators.forEach((ind, idx) => {
+        const ry = 10 + idx * rowH;
+        if (idx > 0) {
+          ctx.strokeStyle = onCol;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(8, ry);
+          ctx.lineTo(splitX, ry);
+          ctx.stroke();
+        }
+        // Solid square indicator box on left + crisp sans label
+        ctx.fillStyle = ind.active ? onCol : ghostCol;
+        ctx.fillRect(22, ry + rowH * 0.5 - 12, 24, 24);
+        ctx.fillStyle = onCol;
+        ctx.font = '700 26px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ind.label, 58, ry + rowH * 0.5 + 1);
+      });
+
+      // Top-right authentic dotted-grid gray world map with black active region
+      const mapGray = isNeg ? 'rgba(219,230,239,0.34)' : 'rgba(24,29,24,0.38)';
+      const gridCol = isNeg ? 'rgba(219,230,239,0.28)' : 'rgba(24,29,24,0.42)';
+      drawLf30wWorldMap(ctx, splitX + 4, 12, W - splitX - 14, splitY - 18, mapGray, onCol, gridCol);
+
+      // Middle row: PM / 24H on left + SUN 12-27 on right
       ctx.fillStyle = onCol;
-      ctx.font = '700 26px "JetBrains Mono", monospace';
-      ctx.fillText('JKT', 28, 56);
-      ctx.font = '700 22px "JetBrains Mono", monospace';
-      ctx.fillText(`${dayStr} ${dateStr.trim()}`, 28, 94);
-      ctx.fillText(tagLeft, 28, 128);
-      drawWorldMap(ctx, 188, 24, 294, 118, onCol, accentLcd);
-      ctx.fillRect(24, 156, W - 48, 3);
-      const ty = 178;
-      drawDigit(ctx, hh[0], 26, ty, 66, 114, 14, onCol, ghostCol);
-      drawDigit(ctx, hh[1], 106, ty, 66, 114, 14, onCol, ghostCol);
-      ctx.fillStyle = now.getMilliseconds() < 550 ? onCol : ghostCol;
-      ctx.fillRect(188, ty + 30, 12, 15);
-      ctx.fillRect(185, ty + 70, 12, 15);
-      drawDigit(ctx, mm[0], 214, ty, 66, 114, 14, onCol, ghostCol);
-      drawDigit(ctx, mm[1], 294, ty, 66, 114, 14, onCol, ghostCol);
-      drawDigit(ctx, ss[0], 382, ty + 26, 46, 86, 10, onCol, ghostCol);
-      drawDigit(ctx, ss[1], 440, ty + 26, 46, 86, 10, onCol, ghostCol);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '700 28px "Inter", sans-serif';
+      ctx.fillText(mode === 'TIME' ? tagLeft : tagLeft, 28, 304);
+
+      ctx.font = '700 54px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${day3Str} ${monthNoPad}-${dateNoPad}`, W - 26, 304);
+      ctx.textAlign = 'left';
+
+      // Bottom main digital clock row: bold slightly italic 10:58 50
+      const ty = 342;
+      drawDigit(ctx, hh[0], 34, ty, 64, 126, 15, onCol, ghostCol);
+      drawDigit(ctx, hh[1], 112, ty, 64, 126, 15, onCol, ghostCol);
+      ctx.fillStyle = (mode !== 'TIME' || now.getMilliseconds() < 550) ? onCol : ghostCol;
+      ctx.fillRect(190, ty + 32, 13, 16);
+      ctx.fillRect(186, ty + 78, 13, 16);
+      drawDigit(ctx, mm[0], 216, ty, 64, 126, 15, onCol, ghostCol);
+      drawDigit(ctx, mm[1], 294, ty, 64, 126, 15, onCol, ghostCol);
+      drawDigit(ctx, ss[0], 382, ty + 32, 46, 94, 11, onCol, ghostCol);
+      drawDigit(ctx, ss[1], 438, ty + 32, 46, 94, 11, onCol, ghostCol);
     } else if (layout === 'prayer') {
       ctx.fillStyle = onCol;
       ctx.font = '700 22px "JetBrains Mono", monospace';
@@ -771,13 +953,13 @@ export function createCalculatorKeypadTexture(spec) {
   c.height = H;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#12151b';
+  ctx.fillStyle = '#0e1014';
   ctx.fillRect(0, 0, W, H);
 
-  // Arcade Pac-Man border accents
-  ctx.strokeStyle = '#3b82f6';
-  ctx.lineWidth = 10;
-  roundRect(ctx, 14, 14, W - 28, H - 28, 22);
+  // Subtle dark keypad perimeter matching real CA-53WPC-1BDR black calculator deck
+  ctx.strokeStyle = '#262b35';
+  ctx.lineWidth = 6;
+  roundRect(ctx, 12, 12, W - 24, H - 24, 16);
   ctx.stroke();
 
   const keys = [
@@ -786,8 +968,8 @@ export function createCalculatorKeypadTexture(spec) {
     ['1', '2', '3', '−'],
     ['0', '.', '=', '+'],
   ];
-  const opColors = ['#ef4444', '#facc15', '#38bdf8', '#f472b6'];
-  const padX = 40, padY = 44, gap = 16;
+  const opColors = ['#facc15', '#38bdf8', '#f472b6', '#ef4444'];
+  const padX = 34, padY = 36, gap = 16;
   const kw = (W - padX * 2 - gap * 3) / 4;
   const kh = (H - padY * 2 - gap * 3) / 4;
 
@@ -796,10 +978,10 @@ export function createCalculatorKeypadTexture(spec) {
       const x = padX + col * (kw + gap);
       const y = padY + r * (kh + gap);
       const isOp = col === 3;
-      ctx.fillStyle = isOp ? '#1c2028' : '#252932';
-      roundRect(ctx, x, y, kw, kh, 12);
+      ctx.fillStyle = '#191c22';
+      roundRect(ctx, x, y, kw, kh, 10);
       ctx.fill();
-      ctx.strokeStyle = isOp ? opColors[r] : '#475569';
+      ctx.strokeStyle = isOp ? opColors[r] : '#3a404d';
       ctx.lineWidth = 3;
       ctx.stroke();
 

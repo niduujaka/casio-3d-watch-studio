@@ -20,8 +20,10 @@ import { loadWatchBySpec } from './watch/watchFactory.js';
 import { playCasioBeep } from './watch/sound.js';
 
 // --- DOM REFS ---
+const appEl = document.getElementById('app');
 const canvas = document.getElementById('webgl');
 const calloutsEl = document.getElementById('callouts');
+const drawerBackdrop = document.getElementById('drawer-backdrop');
 const topModule = document.getElementById('top-module');
 const rankCounter = document.getElementById('rank-counter');
 const btnPrev = document.getElementById('btn-prev');
@@ -37,6 +39,9 @@ const totalCountEl = document.getElementById('total-count');
 const drawerModeEyebrow = document.getElementById('drawer-mode-eyebrow');
 const btnDrawerLabel = document.getElementById('btn-drawer-label');
 const btnResetDb = document.getElementById('btn-reset-db');
+const mobileTabBtns = document.querySelectorAll('.mtab');
+const mtabFinish = document.getElementById('mtab-finish');
+const btnMobileOrbit = document.getElementById('btn-mobile-orbit');
 
 // CRUD & Auth DOM Refs
 const btnAdminAuth = document.getElementById('btn-admin-auth');
@@ -95,6 +100,7 @@ const watchEyebrow = document.getElementById('watch-eyebrow');
 const watchTitle = document.getElementById('watch-title');
 const watchSku = document.getElementById('watch-sku');
 const watchSubtitle = document.getElementById('watch-subtitle');
+const watchThumbWrap = document.getElementById('watch-thumb-wrap');
 const watchThumb = document.getElementById('watch-thumb');
 const watchPrice = document.getElementById('watch-price');
 const watchStock = document.getElementById('watch-stock');
@@ -104,7 +110,7 @@ const specDims = document.getElementById('spec-dims');
 const f91wVariantWrap = document.getElementById('f91w-variant-wrap');
 const universalVariantWrap = document.getElementById('universal-variant-wrap');
 const universalVariantLabel = document.getElementById('universal-variant-label');
-const uniStrapSep = document.getElementById('uni-strap-sep');
+const uniStrapGroup = document.getElementById('uni-strap-group');
 
 const btnExplode = document.getElementById('btn-explode');
 const btnLight = document.getElementById('btn-light');
@@ -164,8 +170,15 @@ scene.environment = pmrem.fromScene(envScene, 0.045).texture;
 scene.environmentIntensity = 1.04;
 
 // --- CAMERA & CONTROLS ---
+function getResponsiveFov() {
+  const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  if (aspect < 0.62) return 52;
+  if (aspect < 0.85) return 46;
+  return 38;
+}
+
 const camera = new THREE.PerspectiveCamera(
-  38,
+  getResponsiveFov(),
   window.innerWidth / window.innerHeight,
   0.1,
   120
@@ -176,8 +189,8 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 3.6;
-controls.maxDistance = 22;
-controls.target.set(-0.6, 0.1, -1.6);
+controls.maxDistance = 24;
+controls.target.set(window.innerWidth <= 820 ? 0 : -0.6, 0.1, -1.6);
 
 // --- LIGHTING (PURE NEUTRAL DAYLIGHT STUDIO) ---
 scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d8d8, 0.96));
@@ -223,10 +236,11 @@ scene.add(watchStage);
 
 const MODES = ['TIME', 'ALARM', 'CHRONO'];
 const state = {
-  activeIdx: 2, // Start on #3 F-91WM-7ADF (or #1 AQ-800) — let's start on #1!
+  activeIdx: 2,
   filter: 'ALL',
   search: '',
-  drawerOpen: window.innerWidth > 900,
+  drawerOpen: window.innerWidth > 960,
+  mobileTab: 'actions',
   explode: 0,
   isExploded: false,
   autoOrbit: true,
@@ -239,6 +253,17 @@ const state = {
   lightIntensity: 0,
 };
 state.activeIdx = 0;
+
+function setMobileTab(tab) {
+  state.mobileTab = tab;
+  if (appEl) appEl.dataset.mobileTab = tab;
+  mobileTabBtns.forEach((btn) => {
+    const isAct = btn.dataset.mtab === tab;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', String(isAct));
+  });
+}
+setMobileTab(state.mobileTab);
 
 let catalog = [...CASIO_CATALOG];
 let apiOnline = false;
@@ -258,7 +283,9 @@ function syncAdminUi() {
   if (isSupabaseMode) {
     btnAdminAuth.classList.remove('hidden');
     btnAdminAuth.classList.toggle('logged-in', Boolean(adminUser));
-    btnAdminAuthLabel.textContent = adminUser ? 'Admin ✓ (Logout)' : 'Admin Login';
+    btnAdminAuthLabel.textContent = adminUser
+      ? (window.innerWidth <= 820 ? 'Admin' : 'Admin ✓')
+      : (window.innerWidth <= 820 ? 'Login' : 'Admin Login');
   } else {
     btnAdminAuth.classList.add('hidden');
   }
@@ -327,12 +354,19 @@ async function loadSpecOntoStage(spec) {
   const hasUniSwitcher = Boolean(!isF91Hero && activeWatch.setCaseFinish);
   f91wVariantWrap.classList.toggle('hidden', !isF91Hero);
   universalVariantWrap.classList.toggle('hidden', !hasUniSwitcher);
+  if (mtabFinish) {
+    const hasFinishControls = isF91Hero || hasUniSwitcher;
+    mtabFinish.classList.toggle('hidden', !hasFinishControls);
+    if (!hasFinishControls && state.mobileTab === 'finish') {
+      setMobileTab('actions');
+    }
+  }
   if (hasUniSwitcher) {
     const showStrap = Boolean(activeWatch.hasStrap);
     universalVariantLabel.textContent = showStrap
       ? `${spec.series || 'WATCH'} FINISH & STRAP`
       : `${spec.series || 'WATCH'} FINISH`;
-    uniStrapSep.classList.toggle('hidden', !showStrap);
+    if (uniStrapGroup) uniStrapGroup.classList.toggle('hidden', !showStrap);
     uniCasePills.forEach((p) => p.classList.toggle('active', p.dataset.uniCase === 'original'));
     uniStrapPills.forEach((p) => {
       p.classList.toggle('hidden', !showStrap);
@@ -355,9 +389,15 @@ async function selectWatch(index, playSound = true) {
   watchTitle.textContent = spec.name;
   watchSku.textContent = spec.sku;
   watchSubtitle.textContent = spec.subtitle || '';
-  watchThumb.src = spec.image || '';
-  watchThumb.style.display = spec.image ? '' : 'none';
-  watchThumb.alt = spec.sku;
+  if (spec.image) {
+    watchThumbWrap?.classList.remove('empty');
+    watchThumb.onerror = () => watchThumbWrap?.classList.add('empty');
+    watchThumb.src = spec.image;
+    watchThumb.alt = spec.sku;
+  } else {
+    watchThumb.removeAttribute('src');
+    watchThumbWrap?.classList.add('empty');
+  }
   watchPrice.textContent = formatRp(spec.price);
   watchStock.textContent = spec.available ? 'Tersedia' : 'Stok Habis';
   watchStock.classList.toggle('out', !spec.available);
@@ -415,15 +455,26 @@ function renderCatalogList() {
 
   filteredCountEl.textContent = String(filtered.length);
   totalCountEl.textContent = String(catalog.length);
-  btnDrawerLabel.textContent = `Koleksi ${catalog.length} Jam`;
+  btnDrawerLabel.textContent = window.innerWidth <= 820 ? `Koleksi (${catalog.length})` : `Koleksi ${catalog.length} Jam`;
   catalogList.innerHTML = '';
+
+  if (filtered.length === 0) {
+    catalogList.innerHTML = `<div class="catalog-empty">Tidak ada model jam yang cocok dengan pencarian atau filter ini.</div>`;
+    return;
+  }
 
   for (const { item, idx } of filtered) {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = `watch-card${idx === state.activeIdx ? ' active' : ''}`;
     btn.dataset.idx = String(idx);
+    const thumbHtml = `<span class="card-thumb-fallback">${item.series || '3D'}</span>${
+      item.image
+        ? `<img class="card-thumb" src="${item.image}" alt="${item.sku}" loading="lazy" onerror="this.remove()" />`
+        : ''
+    }`;
     btn.innerHTML = `
-      <img class="card-thumb" src="${item.image}" alt="${item.sku}" loading="lazy" />
+      <div class="card-thumb-wrap">${thumbHtml}</div>
       <div class="card-body">
         <div class="card-top">
           <span class="card-rank">#${String(item.rank).padStart(2, '0')} · ${item.series}</span>
@@ -436,7 +487,10 @@ function renderCatalogList() {
         </div>
       </div>
     `;
-    btn.addEventListener('click', () => selectWatch(idx, true));
+    btn.addEventListener('click', () => {
+      selectWatch(idx, true);
+      if (window.innerWidth <= 820) setDrawerOpen(false);
+    });
     catalogList.appendChild(btn);
   }
 }
@@ -445,10 +499,13 @@ function setDrawerOpen(open) {
   state.drawerOpen = open;
   catalogDrawer.classList.toggle('open', open);
   btnDrawer.classList.toggle('active', open);
-  heroCopy.classList.toggle('with-drawer', open);
-  bottomBar.classList.toggle('with-drawer', open);
-  // Shift stage gracefully right so watch sits centered in open viewport space
-  const targetX = open && window.innerWidth > 900 ? 1.05 : 0;
+  btnDrawer.setAttribute('aria-expanded', String(open));
+  const isMobileOverlay = window.innerWidth <= 960;
+  drawerBackdrop?.classList.toggle('visible', open && isMobileOverlay);
+  heroCopy.classList.toggle('with-drawer', open && !isMobileOverlay);
+  bottomBar.classList.toggle('with-drawer', open && !isMobileOverlay);
+  // Shift stage gracefully right so watch sits centered in open viewport space on desktop
+  const targetX = open && !isMobileOverlay ? 1.05 : 0;
   gsap.to(watchStage.position, { x: targetX, duration: 0.55, ease: 'power3.out' });
 }
 
@@ -524,8 +581,10 @@ function triggerStartOr24h() {
 function applyExplode(val) {
   state.explode = val;
   if (activeWatch) activeWatch.setExplodeProgress(val);
+  const pct = Math.round(val * 100);
   explodeSlider.value = String(Math.round(val * 1000) / 10);
-  explodePct.textContent = `${Math.round(val * 100)}%`;
+  explodeSlider.style.setProperty('--pct', `${pct}%`);
+  explodePct.textContent = `${pct}%`;
 
   const explodedNow = val > 0.5;
   state.isExploded = explodedNow;
@@ -560,9 +619,16 @@ const CAMERAS = {
 function moveCamera(preset) {
   const c = CAMERAS[preset];
   if (!c) return;
+  const isMobile = window.innerWidth <= 820;
   camPills.forEach((p) => p.classList.toggle('active', p.dataset.cam === preset));
   gsap.to(camera.position, { x: c.pos[0], y: c.pos[1], z: c.pos[2], duration: 1.0, ease: 'power3.inOut' });
-  gsap.to(controls.target, { x: c.target[0], y: c.target[1], z: c.target[2], duration: 1.0, ease: 'power3.inOut' });
+  gsap.to(controls.target, {
+    x: isMobile ? 0 : c.target[0],
+    y: c.target[1],
+    z: c.target[2],
+    duration: 1.0,
+    ease: 'power3.inOut',
+  });
 }
 
 function updateCallouts() {
@@ -616,6 +682,11 @@ btnPrev.addEventListener('click', () => selectWatch(state.activeIdx - 1, true));
 btnNext.addEventListener('click', () => selectWatch(state.activeIdx + 1, true));
 btnDrawer.addEventListener('click', () => setDrawerOpen(!state.drawerOpen));
 btnDrawerClose.addEventListener('click', () => setDrawerOpen(false));
+drawerBackdrop?.addEventListener('click', () => setDrawerOpen(false));
+
+mobileTabBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setMobileTab(btn.dataset.mtab));
+});
 
 searchInput.addEventListener('input', (e) => {
   state.search = e.target.value;
@@ -631,6 +702,12 @@ filterPills.forEach((p) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (authModal.classList.contains('open')) authModal.classList.remove('open');
+    else if (crudDrawer.classList.contains('open')) closeCrudDrawer();
+    else if (state.drawerOpen && window.innerWidth <= 960) setDrawerOpen(false);
+    return;
+  }
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (e.key === 'ArrowRight') selectWatch(state.activeIdx + 1, true);
@@ -957,10 +1034,14 @@ btnSound.addEventListener('click', () => {
   btnSound.querySelector('.action-text').textContent = state.soundOn ? 'Beep: On' : 'Beep: Off';
   if (state.soundOn) playCasioBeep(true, 40, 4096);
 });
-btnOrbit.addEventListener('click', () => {
+function toggleAutoOrbit() {
   state.autoOrbit = !state.autoOrbit;
-  btnOrbit.textContent = state.autoOrbit ? '❚❚' : '▶';
-});
+  const icon = state.autoOrbit ? '❚❚' : '▶';
+  btnOrbit.textContent = icon;
+  if (btnMobileOrbit) btnMobileOrbit.textContent = icon;
+}
+btnOrbit.addEventListener('click', toggleAutoOrbit);
+btnMobileOrbit?.addEventListener('click', toggleAutoOrbit);
 explodeSlider.addEventListener('input', (e) => {
   if (explodeTween) explodeTween.kill();
   applyExplode(Number(e.target.value) / 100);
@@ -1022,15 +1103,26 @@ uniStrapPills.forEach((pill) => {
 });
 
 window.addEventListener('resize', () => {
+  camera.fov = getResponsiveFov();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  btnDrawerLabel.textContent = window.innerWidth <= 820 ? `Koleksi (${catalog.length})` : `Koleksi ${catalog.length} Jam`;
+  syncAdminUi();
+  setDrawerOpen(state.drawerOpen);
 });
 
-// --- BOOT (LOAD LIVE FROM SUPABASE OR LOCAL SQLITE, FALLBACK TO STATIC CATALOG) ---
+// --- BOOT (INSTANT STATIC RENDER + LIVE SYNC FROM SUPABASE / LOCAL SQLITE) ---
 setDrawerOpen(state.drawerOpen);
 (async function boot() {
+  // Render static catalog & first 3D watch immediately so users never see Rp0 or empty stage
+  renderCatalogList();
+  const urlWatchId = new URLSearchParams(window.location.search).get('watch');
+  const queryIdx = urlWatchId ? catalog.findIndex((w) => w.id === urlWatchId) : -1;
+  const initialIdx = queryIdx >= 0 ? queryIdx : Math.min(2, Math.max(0, catalog.length - 1));
+  selectWatch(initialIdx, false);
+
   adminUser = await getAdminUser();
   syncAdminUi();
   onAdminAuthChange((user) => {
@@ -1039,6 +1131,7 @@ setDrawerOpen(state.drawerOpen);
   });
 
   const res = await fetchWatches();
+  const activeId = catalog[state.activeIdx]?.id;
   catalog = res.watches;
   apiOnline = res.online;
   backendMode = res.mode || 'static';
@@ -1051,8 +1144,16 @@ setDrawerOpen(state.drawerOpen);
         : 'KATALOG 3D STUDIO';
   }
   renderCatalogList();
-  const startIdx = Math.min(2, Math.max(0, catalog.length - 1));
-  await selectWatch(startIdx, false);
+  const syncedIdx = Math.max(0, catalog.findIndex((w) => w.id === activeId));
+  if (res.online) {
+    await selectWatch(syncedIdx, false);
+  } else {
+    const modeTag = 'BLENDER 3D';
+    const spec = catalog[state.activeIdx];
+    if (spec) {
+      watchEyebrow.textContent = `#${String(spec.rank || state.activeIdx + 1).padStart(2, '0')} · ${(spec.category || 'Watch').toUpperCase()} · ${modeTag}`;
+    }
+  }
 })();
 
 // --- RENDER LOOP ---
@@ -1081,6 +1182,7 @@ function animate() {
       mode: MODES[state.modeIdx],
       is24h: state.is24h,
       alarmOn: state.alarmOn,
+      soundOn: state.soundOn,
       chronoMs: state.chronoMs,
       lightIntensity: state.lightIntensity,
     });

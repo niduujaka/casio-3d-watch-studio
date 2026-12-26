@@ -2,7 +2,8 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f2ec" />
     <title>HOROLOGY ATLAS — Top 40 Casio 3D Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,35 +19,41 @@
       <!-- 3D Projected Callout Layer (visible in Exploded View) -->
       <div id="callouts" class="callouts" aria-hidden="true"></div>
 
+      <!-- Mobile / Tablet Drawer Backdrop -->
+      <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
       <!-- Top Bar (Editorial Header) -->
       <header class="top-bar">
         <div class="brand-lockup">
           <div class="brand-mark" aria-hidden="true">
             <span></span><span></span>
           </div>
-          <div>
+          <div class="brand-copy">
             <div class="brand-title">HOROLOGY ATLAS</div>
-            <div id="top-module" class="brand-sub">MODULE 593 · QUARTZ DIGITAL</div>
+            <div id="top-module" class="brand-sub">CASIO 3D ARCHIVE</div>
           </div>
         </div>
 
         <div class="top-controls">
-          <div class="nav-stepper">
-            <button id="btn-prev" class="mini-btn" title="Jam Sebelumnya (←)">←</button>
+          <div class="nav-stepper" role="group" aria-label="Navigasi Jam">
+            <button id="btn-prev" class="mini-btn" type="button" title="Jam Sebelumnya (←)" aria-label="Jam Sebelumnya">←</button>
             <span id="rank-counter" class="mono-counter">01 / 40</span>
-            <button id="btn-next" class="mini-btn" title="Jam Berikutnya (→)">→</button>
+            <button id="btn-next" class="mini-btn" type="button" title="Jam Berikutnya (→)" aria-label="Jam Berikutnya">→</button>
           </div>
-          <button id="btn-admin-auth" class="crud-auth-btn hidden" title="Login / Logout Admin Supabase">
-            <span id="btn-admin-auth-label">Admin Login</span>
+          <button id="btn-admin-auth" class="crud-auth-btn hidden" type="button" title="Login / Logout Admin Supabase">
+            <span class="auth-dot" aria-hidden="true"></span>
+            <span id="btn-admin-auth-label">Admin</span>
           </button>
-          <button id="btn-add-watch" class="crud-add-btn" title="Tambah Jam Baru (Create)">
-            <span>+ Tambah Jam</span>
+          <button id="btn-add-watch" class="crud-add-btn" type="button" title="Tambah Jam Baru (Create)">
+            <span class="btn-plus" aria-hidden="true">+</span>
+            <span class="btn-label">Tambah Jam</span>
           </button>
-          <button id="btn-edit-watch" class="crud-edit-btn" title="Edit Jam Aktif (Update / Delete)">
-            <span>✎ Edit</span>
+          <button id="btn-edit-watch" class="crud-edit-btn" type="button" title="Edit Jam Aktif (Update / Delete)">
+            <span aria-hidden="true">✎</span>
+            <span class="btn-label">Edit</span>
           </button>
-          <button id="btn-drawer" class="drawer-toggle-btn active">
-            <span class="meta-dot"></span>
+          <button id="btn-drawer" class="drawer-toggle-btn active" type="button" aria-expanded="true" aria-controls="catalog-drawer">
+            <span class="meta-dot" aria-hidden="true"></span>
             <span id="btn-drawer-label">Koleksi 40 Jam</span>
           </button>
         </div>
@@ -66,10 +73,14 @@
         </div>
 
         <div class="drawer-search-wrap">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.75" stroke="currentColor" stroke-width="1.6" />
+            <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
           <input
             id="search-input"
             type="search"
-            placeholder="Cari kode / seri (cth: F-91, Tiffany, Ring, AQ)..."
+            placeholder="Cari kode / seri (F-91, Tiffany, AQ)..."
             autocomplete="off"
           />
         </div>
@@ -88,16 +99,20 @@
 
       <!-- Left Editorial Active Watch Block (shifts nicely when drawer opens) -->
       <section id="hero-copy" class="hero-copy with-drawer">
-        <div id="watch-eyebrow" class="eyebrow">#01 · ANA-DIGI · FJBL OFFICIAL</div>
-        <h1 id="watch-title">AQ-800</h1>
-        <div id="watch-sku" class="sku-line">AQ-800EST-1ADR</div>
+        <div class="hero-head">
+          <div id="watch-eyebrow" class="eyebrow">#03 · DIGITAL · BLENDER 3D</div>
+          <h1 id="watch-title">F-91W</h1>
+          <div id="watch-sku" class="sku-line">F-91WM-7ADF</div>
+        </div>
         <p id="watch-subtitle" class="subtitle"></p>
 
         <div class="price-card">
-          <img id="watch-thumb" class="ref-thumb" alt="Foto resmi Casio" />
+          <div id="watch-thumb-wrap" class="ref-thumb-wrap empty">
+            <img id="watch-thumb" class="ref-thumb" alt="Foto resmi Casio" />
+          </div>
           <div class="price-meta">
             <div class="price-row">
-              <span id="watch-price" class="price-val">Rp0</span>
+              <span id="watch-price" class="price-val">—</span>
               <span id="watch-stock" class="stock-pill">Tersedia</span>
             </div>
             <div class="price-actions">
@@ -111,65 +126,86 @@
         </div>
       </section>
 
+      <!-- Mobile Bottom Studio Console Tabs (shown only on <= 820px) -->
+      <div id="mobile-console-nav" class="mobile-console-nav" role="tablist" aria-label="Kontrol Studio Mobile">
+        <div class="mobile-tab-pills">
+          <button class="mtab active" type="button" role="tab" aria-selected="true" data-mtab="actions">Kontrol</button>
+          <button class="mtab" type="button" role="tab" aria-selected="false" data-mtab="camera">Kamera</button>
+          <button id="mtab-finish" class="mtab" type="button" role="tab" aria-selected="false" data-mtab="finish">Finish</button>
+          <button class="mtab" type="button" role="tab" aria-selected="false" data-mtab="teardown">Teardown</button>
+        </div>
+        <button id="btn-mobile-orbit" class="mobile-orbit-btn" type="button" title="Toggle putaran otomatis" aria-label="Toggle putaran otomatis">
+          ❚❚
+        </button>
+      </div>
+
       <!-- Top-Right Perspective Switcher -->
-      <nav class="perspective-dock" aria-label="Camera Perspectives">
+      <nav id="perspective-dock" class="perspective-dock" aria-label="Camera Perspectives">
         <div id="f91w-variant-wrap" class="f91w-variant-wrap hidden">
           <div class="dock-label">F-91W EDITION &amp; STRAP</div>
-          <div class="pill-group" style="margin-bottom: 6px;">
-            <button class="pill active" data-variant="frost">F-91WS-8 Frost</button>
-            <button class="pill" data-variant="chrome">F-91W Steel</button>
-            <button class="pill" data-variant="resin">F-91WM Resin</button>
-            <span class="pill-sep" aria-hidden="true"></span>
-            <button class="pill" data-strap="steel" title="Pasang Rantai Stainless Steel">Rantai</button>
-            <button class="pill active" data-strap="jelly" title="Pasang Strap Resin Transparan">Jelly</button>
-            <button class="pill" data-strap="resin" title="Pasang Strap Resin Hitam">Resin</button>
+          <div class="variant-rows">
+            <div class="pill-group">
+              <button class="pill" type="button" data-variant="frost">F-91WS-8 Frost</button>
+              <button class="pill" type="button" data-variant="chrome">F-91W Steel</button>
+              <button class="pill active" type="button" data-variant="resin">F-91WM Resin</button>
+            </div>
+            <div class="pill-group">
+              <button class="pill" type="button" data-strap="steel" title="Pasang Rantai Stainless Steel">Rantai</button>
+              <button class="pill" type="button" data-strap="jelly" title="Pasang Strap Resin Transparan">Jelly</button>
+              <button class="pill active" type="button" data-strap="resin" title="Pasang Strap Resin Hitam">Resin</button>
+            </div>
           </div>
         </div>
         <div id="universal-variant-wrap" class="f91w-variant-wrap hidden">
           <div id="universal-variant-label" class="dock-label">FINISH &amp; STRAP</div>
-          <div class="pill-group" style="margin-bottom: 6px;">
-            <button class="pill active" data-uni-case="original" title="Warna Casing Bawaan Asli">Original</button>
-            <button class="pill" data-uni-case="steel" title="Finishing Stainless Steel">Steel</button>
-            <button class="pill" data-uni-case="gold" title="Finishing Vintage 18K Gold">Gold</button>
-            <button class="pill" data-uni-case="stealth" title="Finishing Matte Black Stealth">Black</button>
-            <button class="pill" data-uni-case="frost" title="Finishing Transparan Frost">Frost</button>
-            <span id="uni-strap-sep" class="pill-sep" aria-hidden="true"></span>
-            <button class="pill active" data-uni-strap="original" title="Material Strap Bawaan Asli">Asli</button>
-            <button class="pill" data-uni-strap="steel" title="Material Rantai Stainless">Rantai</button>
-            <button class="pill" data-uni-strap="leather" title="Material Kulit Croco">Kulit</button>
-            <button class="pill" data-uni-strap="jelly" title="Material Transparan Frost Jelly">Jelly</button>
-            <button class="pill" data-uni-strap="resin" title="Material Matte Black Resin">Resin</button>
+          <div class="variant-rows">
+            <div class="pill-group">
+              <button class="pill active" type="button" data-uni-case="original" title="Warna Casing Bawaan Asli">Original</button>
+              <button class="pill" type="button" data-uni-case="steel" title="Finishing Stainless Steel">Steel</button>
+              <button class="pill" type="button" data-uni-case="gold" title="Finishing Vintage 18K Gold">Gold</button>
+              <button class="pill" type="button" data-uni-case="stealth" title="Finishing Matte Black Stealth">Black</button>
+              <button class="pill" type="button" data-uni-case="frost" title="Finishing Transparan Frost">Frost</button>
+            </div>
+            <div id="uni-strap-group" class="pill-group">
+              <button class="pill active" type="button" data-uni-strap="original" title="Material Strap Bawaan Asli">Asli</button>
+              <button class="pill" type="button" data-uni-strap="steel" title="Material Rantai Stainless">Rantai</button>
+              <button class="pill" type="button" data-uni-strap="leather" title="Material Kulit Croco">Kulit</button>
+              <button class="pill" type="button" data-uni-strap="jelly" title="Material Transparan Frost Jelly">Jelly</button>
+              <button class="pill" type="button" data-uni-strap="resin" title="Material Matte Black Resin">Resin</button>
+            </div>
           </div>
         </div>
-        <div class="dock-label">CAMERA ANGLE</div>
-        <div class="pill-group">
-          <button class="pill active" data-cam="hero">Hero</button>
-          <button class="pill" data-cam="face">Face</button>
-          <button class="pill" data-cam="profile">Profile</button>
-          <button class="pill" data-cam="module">Teardown</button>
-          <button class="pill" data-cam="back">Caseback</button>
+        <div class="camera-group-wrap">
+          <div class="dock-label">CAMERA ANGLE</div>
+          <div class="pill-group">
+            <button class="pill active" type="button" data-cam="hero">Hero</button>
+            <button class="pill" type="button" data-cam="face">Face</button>
+            <button class="pill" type="button" data-cam="profile">Profile</button>
+            <button class="pill" type="button" data-cam="module">Teardown</button>
+            <button class="pill" type="button" data-cam="back">Caseback</button>
+          </div>
         </div>
       </nav>
 
       <!-- Right Action Stack -->
-      <aside class="action-dock">
-        <button id="btn-explode" class="action-btn primary">
+      <aside id="action-dock" class="action-dock" aria-label="Kontrol Jam 3D">
+        <button id="btn-explode" class="action-btn primary" type="button">
           <span class="action-text">Explode</span>
           <span class="action-icon" aria-hidden="true">⤢</span>
         </button>
-        <button id="btn-light" class="action-btn">
+        <button id="btn-light" class="action-btn" type="button">
           <span class="action-text">Light / Lume</span>
           <span class="action-icon led-dot" aria-hidden="true">●</span>
         </button>
-        <button id="btn-mode" class="action-btn">
+        <button id="btn-mode" class="action-btn" type="button">
           <span class="action-text">Mode</span>
           <span class="action-icon" aria-hidden="true">◎</span>
         </button>
-        <button id="btn-start" class="action-btn">
+        <button id="btn-start" class="action-btn" type="button">
           <span class="action-text">24H / Start</span>
           <span class="action-icon" aria-hidden="true">▶</span>
         </button>
-        <button id="btn-sound" class="action-btn" title="Toggle Casio Piezo Beep">
+        <button id="btn-sound" class="action-btn" type="button" title="Toggle Casio Piezo Beep">
           <span class="action-text">Beep: On</span>
           <span class="action-icon" aria-hidden="true">♪</span>
         </button>
@@ -178,7 +214,7 @@
       <!-- Bottom Telemetry & Teardown Scrubber Bar -->
       <footer id="bottom-bar" class="bottom-bar with-drawer">
         <div class="bar-section play-sec">
-          <button id="btn-orbit" class="circle-btn" title="Toggle gentle turntable">
+          <button id="btn-orbit" class="circle-btn" type="button" title="Toggle gentle turntable" aria-label="Toggle putaran otomatis">
             ❚❚
           </button>
           <div class="stat-col">
@@ -187,7 +223,7 @@
           </div>
         </div>
 
-        <div class="bar-divider"></div>
+        <div class="bar-divider play-divider"></div>
 
         <div class="bar-section slider-sec">
           <div class="slider-head">
@@ -201,10 +237,11 @@
             max="100"
             value="0"
             step="0.5"
+            aria-label="Explode Teardown Progress"
           />
         </div>
 
-        <div class="bar-divider"></div>
+        <div class="bar-divider specs-divider"></div>
 
         <div class="bar-section specs-sec">
           <div class="stat-col">

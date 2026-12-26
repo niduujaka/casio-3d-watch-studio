@@ -212,32 +212,34 @@ function createBespokeDigitalFaceplate(spec) {
   const ctx = c.getContext('2d');
 
   const isLight = spec.id === 'la670wa-7df' || spec.id === 'la680wel-1df' || spec.id === 'w-218hc-8avdf';
-  const bg = spec.dialColor || '#12151a';
+  const bg = spec.dialColor || '#0d0f13';
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  const fg = isLight ? '#18181b' : '#f8fafc';
+  const fg = isLight ? '#18181b' : '#f1f5f9';
   const muted = isLight ? '#475569' : '#94a3b8';
-  const acc = spec.accentColor || '#38bdf8';
+  // Authentic understated Casio hairline border (no garish neon rings)
+  const borderCol = isLight ? '#8c9199' : '#58606d';
+  const acc = spec.accentColor || '#cbd5e1';
 
   // Signature frame shape
   if (spec.id === 'lw-204-1bdf') {
-    roundRect(ctx, 28, 28, W - 56, H - 56, 220);
-    ctx.strokeStyle = acc;
-    ctx.lineWidth = 10;
+    roundRect(ctx, 32, 32, W - 64, H - 64, 180);
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 4.5;
     ctx.stroke();
-    roundRect(ctx, 48, 48, W - 96, H - 96, 200);
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 3;
+    roundRect(ctx, 50, 50, W - 100, H - 100, 165);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
     ctx.stroke();
   } else {
-    traceOct(ctx, W, H, 22, 108);
-    ctx.strokeStyle = acc;
-    ctx.lineWidth = 8;
+    traceOct(ctx, W, H, 24, 102);
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 5;
     ctx.stroke();
-    traceOct(ctx, W, H, 40, 96);
-    ctx.strokeStyle = isLight ? '#94a3b8' : '#334155';
-    ctx.lineWidth = 3;
+    traceOct(ctx, W, H, 40, 92);
+    ctx.strokeStyle = isLight ? '#a1a6ae' : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
 
@@ -326,7 +328,7 @@ function createBespokeDigitalFaceplate(spec) {
 }
 
 /**
- * #23 CA-53WPC-1BDR — PAC-MAN 45th Anniversary Arcade Upper Header Faceplate
+ * #23 CA-53WPC-1BDR — Authentic PAC-MAN 45th Anniversary Arcade Header Faceplate
  */
 function createCa53PacmanFaceplate() {
   const W = 1024, H = 460;
@@ -334,52 +336,64 @@ function createCa53PacmanFaceplate() {
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#0b0d12';
+  // Glossy jet-black upper crystal bezel matching real CA-53WPC-1BDR
+  ctx.fillStyle = '#090a0d';
   ctx.fillRect(0, 0, W, H);
 
-  // Neon arcade maze double-blue border!
-  ctx.strokeStyle = '#2563eb';
-  ctx.lineWidth = 10;
-  roundRect(ctx, 20, 18, W - 40, H - 36, 26);
+  // Authentic bright yellow-gold PAC-MAN arcade banner stripe at top
+  ctx.fillStyle = '#facc15';
+  roundRect(ctx, 260, 26, 420, 62, 12);
+  ctx.fill();
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#facc15';
-  ctx.font = '900 50px "Inter", sans-serif';
-  ctx.fillText('CASIO', 68, 76);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 40px "Inter", sans-serif';
+  ctx.fillText('CASIO', 52, 58);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '800 32px "JetBrains Mono", monospace';
-  ctx.fillText('PAC-MAN 45TH', W * 0.52, 76);
+  ctx.fillStyle = '#111318';
+  ctx.font = '900 42px "Inter", sans-serif';
+  ctx.fillText('PAC-MAN', 470, 59);
 
-  // Mini pixel Pac-Man + pellets on right!
+  // Classic Pac-Man + colorful ghost icons on right
   ctx.fillStyle = '#facc15';
   ctx.beginPath();
-  ctx.moveTo(W - 140, 76);
-  ctx.arc(W - 140, 76, 22, 0.22 * Math.PI, 1.78 * Math.PI);
+  ctx.moveTo(748, 58);
+  ctx.arc(748, 58, 22, 0.2 * Math.PI, 1.8 * Math.PI);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#fde047';
-  for (let k = 0; k < 3; k++) {
-    ctx.beginPath();
-    ctx.arc(W - 104 + k * 18, 76, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
 
-  // Recessed 8-digit LCD surround
-  ctx.fillStyle = '#181c24';
-  roundRect(ctx, 74, 126, W - 148, 220, 14);
+  const ghosts = ['#ef4444', '#f472b6', '#38bdf8', '#fb923c'];
+  ghosts.forEach((col, i) => {
+    const gx = 804 + i * 48;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(gx, 54, 15, Math.PI, 0);
+    ctx.lineTo(gx + 15, 72);
+    ctx.lineTo(gx - 15, 72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(gx - 7, 48, 5, 6);
+    ctx.fillRect(gx + 2, 48, 5, 6);
+  });
+
+  // Recessed 8-digit LCD surround with thin arcade gold frame
+  ctx.fillStyle = '#11141a';
+  roundRect(ctx, 64, 118, W - 128, 240, 14);
   ctx.fill();
-  ctx.strokeStyle = '#facc15';
+  ctx.strokeStyle = '#ca8a04';
   ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ef4444';
-  ctx.font = '800 24px "JetBrains Mono", monospace';
-  ctx.fillText('WATER RESIST   ·   8-DIGIT CALCULATOR', W * 0.5, H - 56);
+  ctx.fillStyle = '#e5e7eb';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText('WATER RESIST   ·   8-DIGIT CALCULATOR', W * 0.5, H - 46);
 
   return makeTex(c);
 }
@@ -694,9 +708,9 @@ function createRoundDigitalFaceplate(spec) {
   ctx.fillStyle = bg;
   ctx.beginPath(); ctx.arc(cx, cy, S * 0.495, 0, Math.PI * 2); ctx.fill();
 
-  const acc = spec.accentColor || '#f59e0b';
-  ctx.strokeStyle = acc;
-  ctx.lineWidth = 5;
+  const acc = spec.accentColor || '#94a3b8';
+  ctx.strokeStyle = spec.id === 'cpa-100d-1avdf' ? '#8c94a0' : 'rgba(203, 213, 225, 0.38)';
+  ctx.lineWidth = 3.5;
   ctx.beginPath(); ctx.arc(cx, cy, S * 0.455, 0, Math.PI * 2); ctx.stroke();
 
   ctx.textAlign = 'center';
@@ -709,7 +723,7 @@ function createRoundDigitalFaceplate(spec) {
     spec.id === 'cpa-100d-1avdf' ? 'PRAYER TIME · WORLD TIME' :
     spec.id === 'ae-1500wh-1avdf' ? '10 YEAR BATTERY · 5 ALARMS' :
     '7 YEAR BATTERY · LED LIGHT';
-  ctx.fillStyle = acc;
+  ctx.fillStyle = '#cbd5e1';
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.fillText(subTop, cx, 184);
 
@@ -717,12 +731,12 @@ function createRoundDigitalFaceplate(spec) {
   ctx.fillStyle = '#090b0e';
   roundRect(ctx, 138, 224, S - 276, S - 448, 22);
   ctx.fill();
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#4b5563';
+  ctx.lineWidth = 4;
   ctx.stroke();
 
   if (spec.id === 'cpa-100d-1avdf') {
-    ctx.fillStyle = '#10b981';
+    ctx.fillStyle = '#cbd5e1';
     ctx.font = '700 20px "JetBrains Mono", monospace';
     ctx.fillText('FAJR · SUN · ZUHR · ASR · MAGH · ISHA', cx, 822);
   } else {
@@ -731,7 +745,7 @@ function createRoundDigitalFaceplate(spec) {
     ctx.fillText(spec.wr.toUpperCase(), cx, 828);
   }
 
-  ctx.fillStyle = acc;
+  ctx.fillStyle = '#e2e8f0';
   ctx.font = '800 26px "Inter", sans-serif';
   ctx.fillText('ILLUMINATOR', cx, 878);
 
@@ -742,12 +756,376 @@ function createRoundDigitalFaceplate(spec) {
  * Dispatcher for all dedicated 1:1 textures (#06 - #40).
  * Returns null if the model should use the specialized analog/diver builder in dialTextures.js.
  */
+function createLf30wFaceplate() {
+  const W = 896, H = 1024;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  // Deep glossy piano-black crystal surround
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, '#121418');
+  bgGrad.addColorStop(0.5, '#090a0c');
+  bgGrad.addColorStop(1, '#101216');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Authentic razor-thin silver chamfered perimeter hairline
+  traceOct(ctx, W, H, 26, 76);
+  ctx.strokeStyle = '#c8ccd4';
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+
+  // Subtle dark inner framing groove
+  traceOct(ctx, W, H, 38, 68);
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Top Header: CASIO (left) & WORLD TIME (right)
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f1f3f7';
+  ctx.font = '800 44px "Inter", sans-serif';
+  ctx.fillText('CASIO', 124, 108);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#dfe3ea';
+  ctx.font = '500 33px "Inter", sans-serif';
+  ctx.fillText('WORLD TIME', W - 124, 108);
+
+  // Left vertical side labels (bottom-to-top, rotated -90°)
+  ctx.fillStyle = '#cfd4dc';
+  ctx.font = '600 22px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+
+  ctx.save();
+  ctx.translate(74, 304);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('ADJUST', 0, 0);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(74, 728);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('MODE', 0, 0);
+  ctx.restore();
+
+  // Right vertical side labels (top-to-bottom, rotated +90°)
+  ctx.save();
+  ctx.translate(W - 74, 304);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillText('LIGHT', 0, 0);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(W - 74, 728);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillText('SEARCH', 0, 0);
+  ctx.restore();
+
+  // Recessed square-vertical LCD aperture matching real LF-30W proportions
+  const lx = 114, ly = 158, lw = W - 228, lh = 696;
+  ctx.fillStyle = '#050608';
+  roundRect(ctx, lx - 6, ly - 6, lw + 12, lh + 12, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#3b4048';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Bottom center authentic outlined [ WR ] badge (chamfered bottom corners)
+  const bw = 116, bh = 46;
+  const bx = (W - bw) / 2, by = 902;
+  ctx.beginPath();
+  ctx.moveTo(bx + 10, by);
+  ctx.lineTo(bx + bw - 10, by);
+  ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + 10);
+  ctx.lineTo(bx + bw, by + bh - 14);
+  ctx.lineTo(bx + bw - 14, by + bh);
+  ctx.lineTo(bx + 14, by + bh);
+  ctx.lineTo(bx, by + bh - 14);
+  ctx.lineTo(bx, by + 10);
+  ctx.quadraticCurveTo(bx, by, bx + 10, by);
+  ctx.closePath();
+  ctx.strokeStyle = '#e5e9f0';
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#f1f3f7';
+  ctx.font = '800 30px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('WR', W / 2, by + bh / 2 + 1);
+
+  return makeTex(c);
+}
+
+/**
+ * #08 MTP-B220BL-1AVDF — Brushed Gunmetal Center + Matte Black 5..60 Minute Ring
+ */
+function createMtpB220Dial() {
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  const cx = S / 2, cy = S / 2, R = S * 0.48;
+
+  // Black outer chapter ring
+  ctx.fillStyle = '#191b1f';
+  ctx.fillRect(0, 0, S, S);
+
+  // Brushed gunmetal inner dial disc
+  const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, R * 0.78);
+  g.addColorStop(0, '#72767d');
+  g.addColorStop(0.68, '#5d6168');
+  g.addColorStop(1, '#4c5056');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.76, 0, Math.PI * 2);
+  ctx.fill();
+  drawSunburst(ctx, cx, cy, R * 0.76, 0.04, 0.02);
+
+  // Crisp 5..60 numerals & ticks on black outer ring
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+    const is5 = i % 5 === 0;
+    ctx.strokeStyle = is5 ? '#e5e7eb' : 'rgba(229,231,235,0.45)';
+    ctx.lineWidth = is5 ? 4 : 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * R * 0.77, cy + Math.sin(a) * R * 0.77);
+    ctx.lineTo(cx + Math.cos(a) * R * (is5 ? 0.84 : 0.81), cy + Math.sin(a) * R * (is5 ? 0.84 : 0.81));
+    ctx.stroke();
+
+    if (is5) {
+      const label = i === 0 ? '60' : String(i).padStart(2, '0');
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '700 28px "Inter", sans-serif';
+      ctx.fillText(label, cx + Math.cos(a) * R * 0.90, cy + Math.sin(a) * R * 0.90);
+    }
+  }
+
+  // Bold applied luminous baton indices inside gunmetal dial
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * R * 0.64, cy + Math.sin(a) * R * 0.64);
+    ctx.rotate(a + Math.PI / 2);
+    ctx.fillStyle = '#f3f4f6';
+    const w = i % 3 === 0 ? 18 : 13;
+    const h = i % 3 === 0 ? 64 : 52;
+    roundRect(ctx, -w / 2, -h / 2, w, h, 3);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 42px "Inter", sans-serif';
+  ctx.fillText('CASIO', cx, cy - 118);
+  ctx.fillStyle = '#d1d5db';
+  ctx.font = '600 22px "Inter", sans-serif';
+  ctx.fillText('WATER RESIST', cx, cy + 124);
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText('50M', cx, cy + 154);
+
+  return makeTex(c);
+}
+
+/**
+ * #14 CRW-001G-9DR — Iconic Casio 50th Anniversary Gold Ring Watch Faceplate
+ */
+function createCrw001gRingFaceplate() {
+  const W = 1024, H = 860;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  // Deep matte black interior crystal surrounded by stepped gold frame
+  ctx.fillStyle = '#0c0c0e';
+  ctx.fillRect(0, 0, W, H);
+
+  traceOct(ctx, W, H, 22, 118);
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 14;
+  ctx.stroke();
+
+  traceOct(ctx, W, H, 52, 98);
+  ctx.strokeStyle = '#9c7c22';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Authentic brick-gold subtle corner lines
+  ctx.fillStyle = '#e5c55a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 54px "Inter", sans-serif';
+  ctx.fillText('CASIO', W * 0.5, 134);
+
+  // Recessed classic LCD aperture
+  ctx.fillStyle = '#18181a';
+  roundRect(ctx, 136, 220, W - 272, H - 418, 22);
+  ctx.fill();
+  ctx.strokeStyle = '#c5a028';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Authentic bottom ring-watch markings
+  ctx.fillStyle = '#e5c55a';
+  ctx.font = '700 28px "JetBrains Mono", monospace';
+  ctx.fillText('◀ FL   ·   DT   ·   ST ▶', W * 0.5, H - 110);
+
+  return makeTex(c);
+}
+
+/**
+ * #24 MW-620H-3AVDF — Authentic Charcoal-Black Tactical Dial with 45/15/30 & Lime Accents
+ */
+function createMw620Dial() {
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  const cx = S / 2, cy = S / 2, R = S * 0.48;
+
+  const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, R);
+  g.addColorStop(0, '#222622');
+  g.addColorStop(0.75, '#151815');
+  g.addColorStop(1, '#0d0f0d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+
+  // Outer minute chapter ticks
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+    const maj = i % 5 === 0;
+    ctx.strokeStyle = maj ? '#e5e7eb' : 'rgba(229,231,235,0.42)';
+    ctx.lineWidth = maj ? 5 : 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * R * (maj ? 0.85 : 0.90), cy + Math.sin(a) * R * (maj ? 0.85 : 0.90));
+    ctx.lineTo(cx + Math.cos(a) * R * 0.96, cy + Math.sin(a) * R * 0.96);
+    ctx.stroke();
+  }
+
+  // Signature tactical white 45 / 15 / 30 numerals + bold luminous baton markers
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    if (i === 3 || i === 6 || i === 9) {
+      const txt = i === 3 ? '15' : i === 6 ? '30' : '45';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 72px "Inter", sans-serif';
+      ctx.fillText(txt, cx + Math.cos(a) * R * 0.67, cy + Math.sin(a) * R * 0.67);
+    } else {
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * R * 0.69, cy + Math.sin(a) * R * 0.69);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillStyle = i === 0 ? '#a3e635' : '#e5e7eb';
+      const w = i === 0 ? 34 : 20;
+      const h = i === 0 ? 78 : 66;
+      roundRect(ctx, -w / 2, -h / 2, w, h, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 44px "Inter", sans-serif';
+  ctx.fillText('CASIO', cx, cy - 122);
+
+  // Subtle [ WR ] badge above 30
+  ctx.strokeStyle = '#a3e635';
+  ctx.lineWidth = 4;
+  roundRect(ctx, cx - 44, cy + 88, 88, 38, 8);
+  ctx.stroke();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 24px "Inter", sans-serif';
+  ctx.fillText('WR', cx, cy + 108);
+
+  return makeTex(c);
+}
+
+/**
+ * #37 LF-20W-8A2DF — Authentic 1:1 Vertical Piano-Black Twin-Graph Faceplate
+ */
+function createLf20wFaceplate() {
+  const W = 896, H = 1024;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, '#13161b');
+  bgGrad.addColorStop(0.5, '#090b0e');
+  bgGrad.addColorStop(1, '#111419');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Razor-thin silver chamfer border (zero orange border)
+  traceOct(ctx, W, H, 26, 76);
+  ctx.strokeStyle = '#c4c9d1';
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f1f3f7';
+  ctx.font = '800 44px "Inter", sans-serif';
+  ctx.fillText('CASIO', 124, 108);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#cfd4dc';
+  ctx.font = '500 30px "Inter", sans-serif';
+  ctx.fillText('ILLUMINATOR', W - 124, 108);
+
+  // Rotated side labels matching real LF-20W
+  ctx.fillStyle = '#cfd4dc';
+  ctx.font = '600 21px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+
+  ctx.save(); ctx.translate(74, 304); ctx.rotate(-Math.PI / 2); ctx.fillText('ADJUST', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(74, 728); ctx.rotate(-Math.PI / 2); ctx.fillText('MODE', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(W - 74, 304); ctx.rotate(Math.PI / 2); ctx.fillText('LIGHT', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(W - 74, 728); ctx.rotate(Math.PI / 2); ctx.fillText('SEARCH', 0, 0); ctx.restore();
+
+  // Recessed square-vertical Twin-Graph LCD aperture
+  ctx.fillStyle = '#050608';
+  roundRect(ctx, 108, 152, W - 216, 708, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#3b4048';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Bottom center outlined [ WR ] badge
+  const bw = 116, bh = 46, bx = (W - bw) / 2, by = 902;
+  ctx.strokeStyle = '#e5e9f0';
+  ctx.lineWidth = 4.5;
+  roundRect(ctx, bx, by, bw, bh, 10);
+  ctx.stroke();
+  ctx.fillStyle = '#f1f3f7';
+  ctx.font = '800 30px "Inter", sans-serif';
+  ctx.fillText('WR', W / 2, by + bh / 2 + 1);
+
+  return makeTex(c);
+}
+
 export function getDedicatedDialTexture(spec) {
   switch (spec.id) {
     case 'a168wa-1wdf':
       return createA168Faceplate();
     case 'ae-1200whd-1avdf':
       return createAe1200Faceplate();
+    case 'mtp-b220bl-1avdf':
+      return createMtpB220Dial();
+    case 'lf-30w-1adf':
+      return createLf30wFaceplate();
+    case 'crw-001g-9dr':
+      return createCrw001gRingFaceplate();
+    case 'mw-620h-3avdf':
+      return createMw620Dial();
+    case 'lf-20w-8a2df':
+      return createLf20wFaceplate();
     case 'ca-53wpc-1bdr':
       return createCa53PacmanFaceplate();
     case 'aq-230a-7amqydf':
@@ -765,8 +1143,6 @@ export function getDedicatedDialTexture(spec) {
     case 'w-219hc-8bvdf':
       return createRoundDigitalFaceplate(spec);
     case 'w-800h-1bvdf':
-    case 'lf-30w-1adf':
-    case 'crw-001g-9dr':
     case 'w-221h-1bvdf':
     case 'lw-204-1bdf':
     case 'la670wa-7df':
@@ -774,7 +1150,6 @@ export function getDedicatedDialTexture(spec) {
     case 'w-218hc-8avdf':
     case 'abl-100we-1bdf':
     case 'ws-b1000-8bvdf':
-    case 'lf-20w-8a2df':
       return createBespokeDigitalFaceplate(spec);
     default:
       return null;
